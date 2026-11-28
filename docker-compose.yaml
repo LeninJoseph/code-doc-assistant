@@ -1,0 +1,22 @@
+services:
+  backend:
+    build: ./backend
+    # Holds OPENAI_API_KEY and model names; read at run time, never copied into the image
+    env_file: ./backend/.env
+    volumes:
+      # Keeps the vector store and repository registry between restarts
+      - backend-data:/app/data
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    ports:
+      # Local access only, because the API has no authentication
+      - "127.0.0.1:${FRONTEND_PORT:-8080}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  backend-data:

@@ -1,0 +1,8 @@
+.venv
+.env
+.env.*
+data
+__pycache__
+*.py[oc]
+*.ipynb
+.DS_Store
