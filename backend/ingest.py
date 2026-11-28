@@ -20,17 +20,22 @@ def is_valid_github_url(url: str) -> bool:
 
 
 def is_public_github_repo(url: str) -> bool:
-    """Check if the given GitHub repository URL is public."""
+    """Check if the repository can be read without credentials, without cloning it."""
     try:
-        repo = git.Repo.clone_from(url, to_path="/tmp/repo", depth=1)
+        git.Git().execute(
+            # An empty helper stops saved credentials making a private repo look public
+            ["git", "-c", "credential.helper=", "ls-remote", url, "HEAD"],
+            # Fail straight away instead of prompting for a username or password
+            env={"GIT_TERMINAL_PROMPT": "0", "GIT_ASKPASS": "", "SSH_ASKPASS": ""},
+        )
         return True
     except git.exc.GitCommandError as e:
-        if "Repository not found" in str(e):
+        # GitHub asks for credentials when a repo is private or doesn't exist
+        denied = ("Repository not found", "could not read Username",
+                  "Authentication failed")
+        if any(message in str(e) for message in denied):
             return False
         raise
-    finally:
-        if os.path.exists("/tmp/repo"):
-            shutil.rmtree("/tmp/repo")
 
 
 def get_repo_id(repo_url: str) -> str:

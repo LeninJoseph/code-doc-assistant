@@ -1,3 +1,5 @@
+from threading import Lock
+
 from fastapi import FastAPI, HTTPException, BackgroundTasks
 from pydantic import BaseModel
 
@@ -11,13 +13,14 @@ class Request(BaseModel):
 
 
 STATUS: dict[str, dict] = {}
+# Endpoints run in a thread pool, so checking and claiming a repo must be atomic
+STATUS_LOCK = Lock()
 
 app = FastAPI(title="Code Document Assistant")
 
 
 def ingest(repo_url: str, repo_path: str):
     repo_id = get_repo_id(repo_url)
-    STATUS[repo_id] = {"status": "Processing"}
     try:
         ingest_repo(repo_url, repo_path)
         STATUS[repo_id] = {"status": "Completed"}
@@ -35,16 +38,18 @@ def clone_repo(req: Request, background_tasks: BackgroundTasks):
     step 4: store the documentation in a vector database
     step 5: remove the cloned repo
     """
-    repo_id = get_repo_id(req.repo_url)
-    if repo_id in STATUS:
-        return STATUS[repo_id]
-    if is_valid_github_url(req.repo_url) and is_public_github_repo(req.repo_url):
-        background_tasks.add_task(
-            ingest, req.repo_url, str(settings.CLONE_DIR))
-        return {repo_id: {"status": "Processing"}}
-    else:
+    if not (is_valid_github_url(req.repo_url) and is_public_github_repo(req.repo_url)):
         raise HTTPException(
             status_code=400, detail="Invalid or private GitHub repository URL.")
+
+    repo_id = get_repo_id(req.repo_url)
+    with STATUS_LOCK:
+        # A failed ingestion is started again; anything else is just reported
+        if repo_id not in STATUS or STATUS[repo_id]["status"] == "Failed":
+            STATUS[repo_id] = {"status": "Processing"}
+            background_tasks.add_task(
+                ingest, req.repo_url, str(settings.CLONE_DIR))
+        return {repo_id: STATUS[repo_id]}
 
 
 @app.get('/repo/{repo_id}')
@@ -64,11 +69,7 @@ def ask_question(repo_id: str, question: str):
     """
     Ask a question about the repository.
     """
-    print(STATUS)
-    STATUS["79e423d4eed657cb20d2d36584798749"] = {"status": "Completed"}
     if repo_id not in STATUS or STATUS[repo_id]["status"] != "Completed":
         raise HTTPException(
             status_code=400, detail="Repository is not ready for questions.")
-    # Here you would implement the logic to query the vector database
-    # and return an answer based on the ingested documents.
     return answer_question(repo_id, question)
