@@ -31,6 +31,9 @@ class Settings(BaseSettings):
     CLONE_DIR: Path = Path(tempfile.gettempdir()) / "code_doc_assistant" / "repos"
     CHROME_DIR: Path = BASE_DIR / "data" / "chroma_db"
 
+    # Maps each repository ID to its URL and status
+    REGISTRY_FILE: Path = BASE_DIR / "data" / "repos.json"
+
     FILES_TO_IGNORE: list[str] = [
         ".git",
         ".github",

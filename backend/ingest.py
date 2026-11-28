@@ -3,6 +3,7 @@ import re
 import git
 import os
 import shutil
+from collections import Counter
 from pathlib import Path
 
 from langchain_chroma import Chroma
@@ -38,10 +39,20 @@ def is_public_github_repo(url: str) -> bool:
         raise
 
 
+def normalize_repo_url(url: str) -> str:
+    """Drop the spaces, trailing slashes and .git suffix that don't change the repo."""
+    url = url.strip().rstrip("/")
+    url = re.sub(r"\.git$", "", url, flags=re.IGNORECASE)
+    # The scheme and host are case-insensitive
+    return re.sub(r"^https://github\.com/", "https://github.com/", url,
+                  flags=re.IGNORECASE)
+
+
 def get_repo_id(repo_url: str) -> str:
-    # Create a hash of the repo URL to use as a unique ID
-    repo_id = hashlib.md5(repo_url.encode()).hexdigest()
-    return repo_id
+    # Create a hash of the repo URL to use as a unique ID.
+    # GitHub ignores case in owner and repo names, so the hash does too.
+    key = normalize_repo_url(repo_url).lower()
+    return hashlib.md5(key.encode()).hexdigest()
 
 
 def load_documents(repo_path: str, repo_id: str) -> list[Document]:
@@ -103,10 +114,38 @@ def save_in_chromadb(repo_id: str):
     )
 
 
-def ingest_repo(repo_url: str, clone_dir: str) -> None:
+def get_repo_details(repo_url: str, repo: git.Repo, documents: list[Document],
+                     chunk_count: int) -> dict:
+    """Summarise the cloned repository and what was indexed from it."""
+    owner, name = normalize_repo_url(repo_url).split("/")[-2:]
+    commit = None
+    if repo.head.is_valid():  # an empty repository has no commits
+        latest = repo.head.commit
+        commit = {
+            "sha": latest.hexsha[:7],
+            "message": latest.summary,
+            "author": latest.author.name,
+            "date": latest.committed_datetime.isoformat(),
+        }
+    return {
+        "name": f"{owner}/{name}",
+        "url": repo_url,
+        "branch": None if repo.head.is_detached else repo.active_branch.name,
+        "commit": commit,
+        "file_count": len(documents),
+        "chunk_count": chunk_count,
+        # Number of indexed files per language, most common first
+        "languages": dict(Counter(
+            d.metadata["language"] for d in documents).most_common()),
+        "files": sorted(d.metadata["source"] for d in documents),
+    }
+
+
+def ingest_repo(repo_url: str, clone_dir: str) -> dict:
     """
     Clone the repository into clone_dir, store its chunks in the vector
     database, then delete the clone whether or not that succeeded.
+    Returns details about the repository.
     """
 
     # Create a unique ID for the repo
@@ -118,7 +157,7 @@ def ingest_repo(repo_url: str, clone_dir: str) -> None:
         shutil.rmtree(repo_path)
 
     try:
-        git.Repo.clone_from(repo_url, repo_path)
+        repo = git.Repo.clone_from(repo_url, repo_path)
 
         documents = load_documents(repo_path, repo_id)
         chunks = chunk_documents(documents)
@@ -128,6 +167,9 @@ def ingest_repo(repo_url: str, clone_dir: str) -> None:
 
         for i in range(0, len(chunks), 100):  # Save in batches of 100
             store.add_documents(chunks[i: i + 100])
+
+        # Read the details now, while the clone still exists
+        return get_repo_details(repo_url, repo, documents, len(chunks))
     finally:
         # ignore_errors: a failed clone may leave nothing to remove
         shutil.rmtree(repo_path, ignore_errors=True)
