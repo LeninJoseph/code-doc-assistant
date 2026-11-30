@@ -1,21 +1,14 @@
 """Application settings loaded from environment variables and the .env file.
 
-Usage:
-    from config import settings
-
-    settings.app_name
+Only bootstrap.py reads these; everything else receives the values it needs.
 """
 
-from functools import lru_cache
-import os
 import tempfile
 from pathlib import Path
 
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from dotenv import load_dotenv
-
-load_dotenv()  # take environment variables from .env file
 
 BASE_DIR = Path(__file__).resolve().parent
 
@@ -29,7 +22,7 @@ class Settings(BaseSettings):
 
     # Outside the project, so uvicorn --reload doesn't restart on cloned files
     CLONE_DIR: Path = Path(tempfile.gettempdir()) / "code_doc_assistant" / "repos"
-    CHROME_DIR: Path = BASE_DIR / "data" / "chroma_db"
+    CHROMA_DIR: Path = BASE_DIR / "data" / "chroma_db"
 
     # Maps each repository ID to its URL and status
     REGISTRY_FILE: Path = BASE_DIR / "data" / "repos.json"
@@ -63,32 +56,24 @@ class Settings(BaseSettings):
         ".sh": "shell",
     }
 
-    PERSIST_DIRECTORY: str = str(BASE_DIR / "data" / "chroma_db")
-
     model_config = SettingsConfigDict(
         env_file=BASE_DIR / ".env",
         env_file_encoding="utf-8",
         extra="ignore",
     )
 
-    app_name: str = "Code Document Assistant"
-    debug: bool = False
-    host: str = "127.0.0.1"
-    port: int = 8000
+    # Chat memory limits
+    MAX_CHAT_TURNS: int = 5
+    MAX_CHATS: int = 100
 
-    # SecretStr keeps the value out of logs and reprs.
-    # Read it with settings.llm_api_key.get_secret_value()
-    OPENAI_API_KEY: SecretStr | None = os.environ.get("OPENAI_API_KEY", None)
+    # SecretStr keeps the value out of logs and reprs
+    OPENAI_API_KEY: SecretStr
 
-    EMBEDDING_MODEL_NAME: str = os.environ.get(
-        "EMBEDDING_MODEL_NAME", "text-embedding-3-small")
-
-    CHAT_MODEL_NAME: str = os.environ.get("CHAT_MODEL_NAME", "gpt-4o-mini")
+    EMBEDDING_MODEL_NAME: str = "text-embedding-3-small"
+    CHAT_MODEL_NAME: str = "gpt-4o-mini"
 
 
-@lru_cache
-def get_settings() -> Settings:
+def load_settings() -> Settings:
+    # Also export .env to the environment, where libraries such as LangSmith look
+    load_dotenv(BASE_DIR / ".env")
     return Settings()
-
-
-settings = get_settings()

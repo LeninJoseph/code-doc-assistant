@@ -98,6 +98,19 @@ Open http://localhost:5173. Requests to `/api/*` are forwarded to
 `http://127.0.0.1:8000`. To use another backend address, set `BACKEND_URL` in
 `frontend/.env.local`.
 
+## Tests
+
+The tests use stand-ins for Git, the chat model and embeddings, so they need no
+API key or network access:
+
+```bash
+cd backend
+uv run pytest
+```
+
+How the backend is organised is described in
+[Backend structure](docs/architecture.md#backend-structure).
+
 ## Usage
 
 1. Enter a repository URL such as `https://github.com/owner/repository` and

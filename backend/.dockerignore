@@ -2,7 +2,8 @@
 .env
 .env.*
 data
-__pycache__
-*.py[oc]
+**/__pycache__
+**/*.py[oc]
+tests
 *.ipynb
 .DS_Store
