@@ -16,6 +16,8 @@ class RepoStore(Protocol):
 
     def save(self, repo_id: str, record: RepoRecord) -> None: ...
 
+    def delete(self, repo_id: str) -> None: ...
+
     def save_if(
         self,
         repo_id: str,
@@ -36,6 +38,10 @@ class ChatHistory(Protocol):
 
     def add(self, session_id: str, repo_id: str, turn: ChatTurn) -> None: ...
 
+    def delete_repo(self, repo_id: str) -> None:
+        """Forget every chat about the repository."""
+        ...
+
 
 class VectorStore(Protocol):
     def replace(self, repo_id: str, chunks: list[Document]) -> None:
@@ -43,6 +49,10 @@ class VectorStore(Protocol):
         ...
 
     def search(self, repo_id: str, query: str, limit: int) -> list[Document]: ...
+
+    def delete(self, repo_id: str) -> None:
+        """Remove all of the repository's chunks. It may have none."""
+        ...
 
 
 class GitClient(Protocol):

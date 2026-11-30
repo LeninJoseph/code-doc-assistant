@@ -25,11 +25,12 @@ def env(tmp_path):
     ingestion = IngestionService(
         git_client, vector_store, clone_dir=tmp_path / "clones",
         languages={".py": "python", ".js": "js"}, ignored={"node_modules"})
-    repos = RepoService(store, git_client, ingestion)
-    chat = ChatService(repos, vector_store, InMemoryChatHistory(5, 100), llm)
+    history = InMemoryChatHistory(5, 100)
+    repos = RepoService(store, git_client, ingestion, vector_store, history)
+    chat = ChatService(repos, vector_store, history, llm)
 
     app = create_app(lambda: Services(repos=repos, chat=chat))
     with TestClient(app) as client:
         yield SimpleNamespace(
             client=client, git=git_client, vector_store=vector_store,
-            store=store, llm=llm, path=tmp_path)
+            store=store, history=history, llm=llm, path=tmp_path)

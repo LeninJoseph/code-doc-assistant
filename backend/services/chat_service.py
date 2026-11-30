@@ -8,6 +8,7 @@ from langchain_core.tools import BaseTool, tool
 from domain.models import ChatTurn
 from services.ports import ChatHistory, VectorStore
 from services.repo_service import RepoService
+from langsmith import traceable
 
 # How many times the model may search before it has to answer
 MAX_SEARCH_ROUNDS = 3
@@ -45,6 +46,7 @@ class ChatService:
         self._history = history
         self._llm = llm
 
+    @traceable(name="ask")
     def ask(self, repo_id: str, question: str, session_id: str | None = None) -> str:
         """Answer from the repository, remembering the chat if session_id is given."""
         self._repos.require_ready(repo_id)

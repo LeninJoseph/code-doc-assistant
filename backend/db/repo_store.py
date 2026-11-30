@@ -33,6 +33,11 @@ class JsonRepoStore:
             self._records[repo_id] = record
             self._write()
 
+    def delete(self, repo_id: str) -> None:
+        with self._lock:
+            if self._records.pop(repo_id, None) is not None:
+                self._write()
+
     def save_if(
         self,
         repo_id: str,

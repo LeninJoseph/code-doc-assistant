@@ -25,3 +25,8 @@ class InMemoryChatHistory:
             self._chats.move_to_end(key)
             if len(self._chats) > self._max_chats:
                 self._chats.popitem(last=False)
+
+    def delete_repo(self, repo_id: str) -> None:
+        with self._lock:
+            for key in [key for key in self._chats if key[1] == repo_id]:
+                del self._chats[key]

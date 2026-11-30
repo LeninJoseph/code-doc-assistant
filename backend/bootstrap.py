@@ -34,12 +34,14 @@ def build_services(settings: Settings) -> Services:
         languages={**settings.DOCUMENT_FILES, **settings.PROGRAMMING_LANGUAGES},
         ignored=set(settings.FILES_TO_IGNORE) | set(settings.IGNORE_DIRS),
     )
+    history = InMemoryChatHistory(settings.MAX_CHAT_TURNS, settings.MAX_CHATS)
     repos = RepoService(
-        JsonRepoStore(settings.REGISTRY_FILE), git_client, ingestion)
+        JsonRepoStore(settings.REGISTRY_FILE), git_client, ingestion,
+        vector_store, history)
     chat = ChatService(
         repos,
         vector_store,
-        InMemoryChatHistory(settings.MAX_CHAT_TURNS, settings.MAX_CHATS),
+        history,
         ChatOpenAI(model=settings.CHAT_MODEL_NAME, temperature=0,
                    api_key=settings.OPENAI_API_KEY),
     )

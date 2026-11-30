@@ -36,3 +36,11 @@ def get_repo_status(repo_id: str, repos: RepoServiceDep):
     Get the status of the repository processing.
     """
     return {repo_id: RepoState.from_record(repos.get(repo_id))}
+
+
+@router.delete("/repo/{repo_id}", status_code=204)
+def delete_repo(repo_id: str, repos: RepoServiceDep):
+    """
+    Delete a repository, its indexed chunks and its chat history.
+    """
+    repos.delete(repo_id)

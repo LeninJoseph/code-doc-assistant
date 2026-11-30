@@ -3,12 +3,14 @@
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from domain.errors import DomainError, InvalidRepoURL, RepoNotFound, RepoNotReady
+from domain.errors import (DomainError, InvalidRepoURL, RepoBusy, RepoNotFound,
+                           RepoNotReady)
 
 STATUS_CODES: dict[type[DomainError], int] = {
     InvalidRepoURL: 400,
     RepoNotFound: 404,
     RepoNotReady: 400,
+    RepoBusy: 409,
 }
 
 

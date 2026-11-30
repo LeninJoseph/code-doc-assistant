@@ -1,5 +1,8 @@
 from langchain_core.messages import AIMessage, ToolMessage
 
+from db.repo_store import JsonRepoStore
+from domain.models import RepoRecord, RepoStatus
+
 URL = "https://github.com/owner/project"
 
 
@@ -95,3 +98,43 @@ def test_history_is_kept_per_session(env):
     assert ask("First", "a") == ["First"]
     assert ask("Second", "a") == ["First", "An answer.", "Second"]
     assert ask("Other", "b") == ["Other"]
+
+
+def test_deleted_repository_leaves_nothing_behind(env):
+    repo_id, _ = submit(env)
+    other_id, _ = submit(env, "https://github.com/owner/other")
+    for target in (repo_id, other_id):
+        env.client.get("/ask", params={
+            "repo_id": target, "question": "Hi", "session_id": "a"})
+
+    response = env.client.delete(f"/repo/{repo_id}")
+
+    assert response.status_code == 204
+    assert list(env.client.get("/repos").json()) == [other_id]
+    assert JsonRepoStore(env.path / "repos.json").get(repo_id) is None
+    assert list(env.vector_store.chunks) == [other_id]
+    assert env.history.get("a", repo_id) == []
+    assert len(env.history.get("a", other_id)) == 1
+
+
+def test_deleted_repository_can_be_added_again(env):
+    repo_id, _ = submit(env)
+    env.client.delete(f"/repo/{repo_id}")
+
+    _, state = submit(env)
+
+    assert state["status"] == "Processing"
+    assert env.client.get(f"/repo/{repo_id}").json()[repo_id]["status"] == "Completed"
+
+
+def test_repository_being_indexed_cannot_be_deleted(env):
+    env.store.save("busy", RepoRecord(URL, RepoStatus.PROCESSING))
+
+    response = env.client.delete("/repo/busy")
+
+    assert response.status_code == 409
+    assert env.store.get("busy") is not None
+
+
+def test_deleting_unknown_repository(env):
+    assert env.client.delete("/repo/unknown").status_code == 404

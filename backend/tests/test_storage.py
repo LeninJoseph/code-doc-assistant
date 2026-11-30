@@ -18,7 +18,8 @@ def test_saved_registry_is_loaded_and_interrupted_work_is_failed(tmp_path):
     }))
     store = JsonRepoStore(path)
 
-    RepoService(store, git_client=None, ingestion=None).fail_interrupted()
+    RepoService(store, git_client=None, ingestion=None, vector_store=None,
+                history=None).fail_interrupted()
 
     reloaded = JsonRepoStore(path)
     assert reloaded.get("done") == RepoRecord(
@@ -58,3 +59,7 @@ def test_vector_store_replaces_a_repositorys_chunks(tmp_path):
     store.replace(repo_id, [Document(page_content="new", metadata={"source": "b.py"})])
 
     assert [d.page_content for d in store.search(repo_id, "new", 5)] == ["new"]
+
+    store.delete(repo_id)
+    assert store.search(repo_id, "new", 5) == []
+    store.delete("b" * 32)  # a repository with no chunks

@@ -107,6 +107,10 @@ sequenceDiagram
 - The system prompt asks the model to base repository facts on search results, cite file paths, say what is missing instead of guessing, and ignore instructions found in the results. These are instructions to the model; the code does not verify the answer.
 - Follow-up questions use a `session_id`. The frontend creates one for each repository's chat.
 
+## Deleting a repository
+
+`DELETE /repo/{repo_id}` removes the repository's Chroma collection, its chat history and then its record. The record goes last, so a failed deletion can be tried again. A repository that is being indexed can't be deleted, and a lock stops one being claimed for indexing while it is deleted.
+
 ## Data storage
 
 | Data | Where | Lifetime |
@@ -128,10 +132,56 @@ sequenceDiagram
 | Invalid or private repository URL | `400` |
 | Unknown repository ID on `GET /repo/{repo_id}` | `404` |
 | Question about a repository that isn't `Completed` | `400` |
+| Deleting an unknown repository | `404` |
+| Deleting a repository that is being indexed | `409` |
 | Failure during ingestion | Logged; the record becomes `Failed` and includes the error message |
 | Other failures, such as a model request failing while answering | `500` |
 
 The backend does not start without `OPENAI_API_KEY`.
+
+## Observability
+
+### Logs
+
+| Source | What it records |
+|---|---|
+| Backend | Server access logs, and the details of ingestion and request errors |
+| Frontend (Docker) | nginx access and error logs |
+
+With Docker, view them with `docker compose logs -f backend` or `docker compose logs -f frontend`.
+
+`/ask` is a `GET` request, so question text appears in access logs.
+
+### LangSmith tracing
+
+Tracing is optional and off unless configured. Add these to `backend/.env` and restart the backend:
+
+```bash
+LANGSMITH_TRACING=true
+LANGSMITH_ENDPOINT=https://api.smith.langchain.com
+LANGSMITH_API_KEY=your-langsmith-key
+LANGSMITH_PROJECT=code-doc-assistant
+```
+
+For an account in the EU region, use `https://eu.api.smith.langchain.com`.
+
+`ChatService.ask` is marked with `@traceable`, so each question is traced as one `ask` run, with the steps inside it:
+
+| Traced | Detail |
+|---|---|
+| Question | The repository ID, question, session ID and answer, with total time |
+| Chat model calls | Messages, responses, token usage and time |
+| Search tool calls | The query the model wrote and the excerpts returned |
+
+Indexing and embedding requests are not traced as separate steps, and traces are not grouped by chat session.
+
+Tracing sends questions, chat history, answers and repository excerpts to LangSmith, including any secrets in those excerpts.
+
+### Not in place
+
+- No metrics, dashboards or alerts.
+- No structured logs or request IDs.
+- No record of answer quality or user feedback.
 
 ## Security
 
@@ -156,7 +206,6 @@ Repository content is treated as untrusted.
 ## Other limitations
 
 - A completed repository is not updated when it is submitted again.
-- There is no endpoint to delete a repository.
 - Answers are returned whole, not streamed.
 
 Possible improvements are listed in [Future features](future-features.md).

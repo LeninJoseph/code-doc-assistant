@@ -25,6 +25,9 @@ class ChromaVectorStore:
     def search(self, repo_id: str, query: str, limit: int) -> list[Document]:
         return self._collection(repo_id).similarity_search(query, k=limit)
 
+    def delete(self, repo_id: str) -> None:
+        self._collection(repo_id).delete_collection()
+
     def _collection(self, repo_id: str) -> Chroma:
         return Chroma(
             collection_name=repo_id,

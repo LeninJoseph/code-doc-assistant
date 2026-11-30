@@ -37,7 +37,8 @@ export default function Chat({ repoId }) {
 
   return (
     <section className="chat">
-      <div className="messages" aria-live="polite">
+      {/* Focusable, so the history can be scrolled with the keyboard */}
+      <div className="messages" aria-live="polite" tabIndex={0}>
         {messages.length === 0 && (
           <p className="hint">Ask something about the code, such as “What does this project do?”</p>
         )}

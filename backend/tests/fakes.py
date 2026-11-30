@@ -36,6 +36,9 @@ class FakeVectorStore:
     def search(self, repo_id: str, query: str, limit: int) -> list[Document]:
         return self.chunks.get(repo_id, [])[:limit]
 
+    def delete(self, repo_id: str) -> None:
+        self.chunks.pop(repo_id, None)
+
 
 class FakeChatModel(FakeMessagesListChatModel):
     """Replies with the given messages in turn, and records what it was sent."""

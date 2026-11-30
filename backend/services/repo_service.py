@@ -2,22 +2,28 @@
 
 import logging
 from dataclasses import replace
+from threading import Lock
 
-from domain.errors import InvalidRepoURL, RepoNotFound, RepoNotReady
+from domain.errors import InvalidRepoURL, RepoBusy, RepoNotFound, RepoNotReady
 from domain.models import RepoRecord, RepoStatus
 from domain.repo_url import get_repo_id, is_valid_github_url, normalize_repo_url
 from services.ingestion_service import IngestionService
-from services.ports import GitClient, RepoStore
+from services.ports import ChatHistory, GitClient, RepoStore, VectorStore
 
 logger = logging.getLogger(__name__)
 
 
 class RepoService:
     def __init__(self, store: RepoStore, git_client: GitClient,
-                 ingestion: IngestionService):
+                 ingestion: IngestionService, vector_store: VectorStore,
+                 history: ChatHistory):
         self._store = store
         self._git = git_client
         self._ingestion = ingestion
+        self._vector_store = vector_store
+        self._history = history
+        # Stops a repository being claimed for indexing while it is being deleted
+        self._lock = Lock()
 
     def submit(self, url: str) -> tuple[str, RepoRecord, bool]:
         """Register a repository.
@@ -31,11 +37,12 @@ class RepoService:
         repo_id = get_repo_id(url)
         # Requests run in parallel, so checking and claiming a repo must be atomic.
         # A failed ingestion is started again; anything else is just reported.
-        record, claimed = self._store.save_if(
-            repo_id,
-            RepoRecord(url, RepoStatus.PROCESSING),
-            lambda current: current is None or current.status == RepoStatus.FAILED,
-        )
+        with self._lock:
+            record, claimed = self._store.save_if(
+                repo_id,
+                RepoRecord(url, RepoStatus.PROCESSING),
+                lambda current: current is None or current.status == RepoStatus.FAILED,
+            )
         return repo_id, record, claimed
 
     def ingest(self, repo_id: str, url: str) -> None:
@@ -56,6 +63,16 @@ class RepoService:
 
     def list_all(self) -> dict[str, RepoRecord]:
         return self._store.all()
+
+    def delete(self, repo_id: str) -> None:
+        """Remove a repository, its chunks and its chats."""
+        with self._lock:
+            if self.get(repo_id).status == RepoStatus.PROCESSING:
+                raise RepoBusy
+            # The record goes last, so a failed deletion can be tried again
+            self._vector_store.delete(repo_id)
+            self._history.delete_repo(repo_id)
+            self._store.delete(repo_id)
 
     def require_ready(self, repo_id: str) -> None:
         """Raise unless the repository can be asked about."""

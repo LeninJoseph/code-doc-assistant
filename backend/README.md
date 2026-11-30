@@ -75,6 +75,7 @@ index the repositories again.
 | `POST` | `/repo` | Index a repository. Body: `{"repo_url": "..."}` | `400` invalid or private URL |
 | `GET` | `/repos` | List all repositories | |
 | `GET` | `/repo/{repo_id}` | Get one repository | `404` unknown ID |
+| `DELETE` | `/repo/{repo_id}` | Delete a repository, its chunks and chats. Returns `204` | `404` unknown ID, `409` still being indexed |
 | `GET` | `/ask` | Ask a question. Parameters: `repo_id`, `question` and optional `session_id` | `400` repository not ready |
 
 A missing or malformed parameter returns `422`.
