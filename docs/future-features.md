@@ -63,9 +63,16 @@ Features that could be added with more time. None of them is implemented yet.
 - Each repository must record the embedding model used to index it. Questions must use the same model, and changing it means indexing again.
 - User-supplied API keys must be encrypted and kept out of logs.
 
-## Suggested order
+## 5. Answer quality evaluation
 
-1. **Dynamic providers and models:** self-contained, and removes the dependency on one provider.
-2. **Authentication and authorization:** required before sharing the app, and the base for per-user data.
-3. **Long-term memory:** builds on users and a database.
-4. **Better UI:** small improvements can be made at any point; model selection, sign-in and chat history screens follow their features.
+**Today:** Answer quality is not measured. The backend tests use stand-ins for the chat model and embeddings, so they check that the code works, not that search finds the right files or that answers are correct.
+
+**Could add:**
+
+- A question set for chosen repositories, with the expected files and key facts. It should include follow-up questions, general questions, questions the repository can't answer, and instructions planted in repository files.
+- Search measurements, such as how often the expected file is in the top 5 results (hit rate) and how high it ranks (mean reciprocal rank).
+- Answer checks for correctness, support from the retrieved excerpts, and valid file citations, using code, a judge model or manual review.
+- Tracking of search rounds, response time and token cost per question.
+- A report that compares chunk sizes, result counts, prompts and models against a baseline.
+
+**Needs:** Repositories fixed to a known commit, so expected answers stay valid; this requires new support for indexing a chosen commit. Retrieved excerpts must be recorded. Evaluation runs are billed by the model provider, and judge model results should be spot-checked by a person.

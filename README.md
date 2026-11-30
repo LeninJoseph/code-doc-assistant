@@ -98,12 +98,27 @@ Open http://localhost:5173. Requests to `/api/*` are forwarded to
 `http://127.0.0.1:8000`. To use another backend address, set `BACKEND_URL` in
 `frontend/.env.local`.
 
+## Tests
+
+The tests use stand-ins for Git, the chat model and embeddings, so they need no
+API key or network access:
+
+```bash
+cd backend
+uv run pytest
+```
+
+How the backend is organised is described in
+[Backend structure](docs/architecture.md#backend-structure).
+
 ## Usage
 
 1. Enter a repository URL such as `https://github.com/owner/repository` and
    select **Add repository**.
 2. Wait for indexing to finish.
 3. Ask questions about the code. Follow-up questions use the chat history.
+4. To remove a repository, select it and choose **Delete**. This is not available
+   while it is being indexed.
 
 Indexed files are Markdown (`.md`) and source files ending in `.py`, `.js`,
 `.ts`, `.java`, `.c`, `.cpp`, `.cs`, `.rb`, `.go`, `.php`, `.rs`, `.swift`,
@@ -116,6 +131,7 @@ Indexed files are Markdown (`.md`) and source files ending in `.py`, `.js`,
 | `POST` | `/repo` | Index a repository. Body: `{"repo_url": "..."}` |
 | `GET` | `/repos` | List all repositories and their status |
 | `GET` | `/repo/{repo_id}` | Get one repository's status and details |
+| `DELETE` | `/repo/{repo_id}` | Delete a repository, its indexed data and chats |
 | `GET` | `/ask?repo_id=...&question=...` | Ask a question. Add `session_id` to allow follow-ups |
 
 Example, with the backend running locally:

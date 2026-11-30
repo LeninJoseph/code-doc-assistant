@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { listRepos, submitRepo } from './api'
+import { deleteRepo, listRepos, submitRepo } from './api'
 import Chat from './Chat'
 import RepoDetails from './RepoDetails'
 import RepoForm from './RepoForm'
@@ -19,6 +19,20 @@ export default function App() {
 
   function updateRepo(id, repo) {
     setRepos((previous) => ({ ...previous, [id]: repo }))
+  }
+
+  async function handleDelete(id) {
+    try {
+      await deleteRepo(id)
+    } catch (err) {
+      // 404 means it is already gone, so it can still be removed from the list
+      if (err.status !== 404) throw err
+    }
+    setRepos((previous) => {
+      const next = { ...previous }
+      delete next[id]
+      return next
+    })
   }
 
   async function handleSubmit(url) {
@@ -89,13 +103,21 @@ export default function App() {
           {error && <p className="failure">{error}</p>}
         </div>
 
-        {repo && <RepoStatus key={activeId} id={activeId} repo={repo} onUpdate={updateRepo} />}
+        {repo && (
+          <RepoStatus
+            key={activeId}
+            id={activeId}
+            repo={repo}
+            onUpdate={updateRepo}
+            onDelete={handleDelete}
+          />
+        )}
 
         {/* Every chat stays mounted, so switching repositories keeps its history */}
         {Object.entries(repos)
           .filter(([, item]) => item.status === 'Completed')
           .map(([id]) => (
-            <div key={id} hidden={id !== activeId}>
+            <div key={id} className="chat-slot" hidden={id !== activeId}>
               <Chat repoId={id} />
             </div>
           ))}

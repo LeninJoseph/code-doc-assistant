@@ -7,8 +7,9 @@ const MESSAGES = {
   Failed: 'Indexing failed.',
 }
 
-export default function RepoStatus({ id, repo, onUpdate }) {
+export default function RepoStatus({ id, repo, onUpdate, onDelete }) {
   const [checking, setChecking] = useState(false)
+  const [deleting, setDeleting] = useState(false)
   const [checkedAt, setCheckedAt] = useState(null)
   const [error, setError] = useState('')
 
@@ -26,13 +27,36 @@ export default function RepoStatus({ id, repo, onUpdate }) {
     }
   }
 
+  async function handleDelete() {
+    if (!window.confirm(`Delete ${repo.url}? Its indexed data and chat will be removed.`)) return
+    setDeleting(true)
+    setError('')
+    try {
+      await onDelete(id) // on success this panel is removed
+    } catch (err) {
+      setError(err.message)
+      setDeleting(false)
+    }
+  }
+
   return (
     <section className="status" aria-label="Repository status">
       <div className="status-head">
         <span className={`badge ${repo.status.toLowerCase()}`}>{repo.status}</span>
-        <button type="button" onClick={handleCheck} disabled={checking}>
-          {checking ? 'Checking…' : 'Check status'}
-        </button>
+        <div className="row">
+          <button type="button" onClick={handleCheck} disabled={checking || deleting}>
+            {checking ? 'Checking…' : 'Check status'}
+          </button>
+          <button
+            type="button"
+            className="danger"
+            onClick={handleDelete}
+            disabled={deleting || repo.status === 'Processing'}
+            title={repo.status === 'Processing' ? 'Available when indexing finishes' : undefined}
+          >
+            {deleting ? 'Deleting…' : 'Delete'}
+          </button>
+        </div>
       </div>
 
       <div role="status">

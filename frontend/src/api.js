@@ -38,6 +38,10 @@ export async function getRepo(repoId) {
   return toRepo(await request(`/repo/${encodeURIComponent(repoId)}`))
 }
 
+export function deleteRepo(repoId) {
+  return request(`/repo/${encodeURIComponent(repoId)}`, { method: 'DELETE' })
+}
+
 export function listRepos() {
   return request('/repos')
 }
