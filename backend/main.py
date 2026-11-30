@@ -14,7 +14,6 @@ from config import load_settings
 def create_app(
     service_factory: Callable[[], Services] = lambda: build_services(load_settings()),
 ) -> FastAPI:
-    """Create the API. Tests pass their own service_factory."""
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
