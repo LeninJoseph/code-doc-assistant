@@ -45,6 +45,38 @@ The tests need no API key or network access. Git and the chat model are replaced
 by stand-ins, and Chroma is tested with fake embeddings. The stand-ins are in
 `tests/fakes.py`, and `tests/conftest.py` builds the app with them.
 
+## Evaluate answer quality
+
+[Ragas](https://docs.ragas.io) scores the answers to the questions in
+`evaluation/questions.json`. Index the repository named in that file first, then
+run:
+
+```bash
+uv run --group eval python -m evaluation.run
+```
+
+Add `--limit 2` for a short trial, or `--judge-model` to change the model that
+scores the answers (default `gpt-4o-mini`). Each run calls OpenAI many times,
+which is billed to your API key.
+
+| Metric | Question it answers | Needs |
+|---|---|---|
+| `faithfulness` | Is the answer supported by the retrieved excerpts? | a search |
+| `answer_relevancy` | Does the answer address the question? | an answerable question |
+| `context_precision` | Are the useful excerpts ranked first? | `reference` |
+| `context_recall` | Do the excerpts cover the reference answer? | `reference` |
+| `file_hit` | Was one of the expected files retrieved? | `expected_files` |
+| `reciprocal_rank` | How early was it retrieved? | `expected_files` |
+
+Scores range from 0 to 1, higher being better. Results are saved in
+`evaluation/results/` with the answers and excerpts. A judge model can be wrong,
+so check low scores by hand. The reference answers describe the code at the time
+they were written, so update them when it changes. An indexed repository isn't
+refreshed on resubmission: delete it and submit it again.
+
+For a question the repository can't answer, set `"answerable": false`. Read its
+answer to confirm that it says the information is missing.
+
 ## Configuration
 
 Settings are read from environment variables and `.env`. Environment variables
@@ -117,6 +149,7 @@ backend/
 ├── db/              Repository records, vector store, chat history
 ├── clients/         Git operations
 ├── domain/          Core types, errors, URL rules
+├── evaluation/      Ragas evaluation of answer quality
 └── tests/
 ```
 

@@ -1,0 +1,44 @@
+{
+  "repo_url": "https://github.com/LeninJoseph/code-doc-assistant",
+  "questions": [
+    {
+      "question": "How many times can the model search before it has to answer?",
+      "reference": "The model can search for up to 3 rounds, set by MAX_SEARCH_ROUNDS. After that, tool_choice is set to none, so it must answer.",
+      "expected_files": ["backend/services/chat_service.py"]
+    },
+    {
+      "question": "How are files split into chunks?",
+      "reference": "RecursiveCharacterTextSplitter splits each file with a chunk size of 1000 and an overlap of 200. It uses language-specific separators when the language is supported, and a generic splitter otherwise.",
+      "expected_files": ["backend/services/documents.py"]
+    },
+    {
+      "question": "How is a repository ID generated?",
+      "reference": "get_repo_id normalizes the repository URL, lowercases it and returns its MD5 hash.",
+      "expected_files": ["backend/domain/repo_url.py"]
+    },
+    {
+      "question": "How much chat history is remembered?",
+      "reference": "By default the last 5 turns of up to 100 chats are kept in memory. The least recently used chat is dropped beyond that, and history is lost when the backend restarts.",
+      "expected_files": ["backend/db/chat_history.py", "backend/config.py", "backend/README.md"]
+    },
+    {
+      "question": "What happens to a repository that was still being indexed when the backend restarted?",
+      "reference": "At startup, fail_interrupted marks every repository with the status Processing as Failed, with an error asking to submit it again.",
+      "expected_files": ["backend/services/repo_service.py"]
+    },
+    {
+      "question": "What happens when someone deletes a repository that is still being indexed?",
+      "reference": "The deletion is refused with RepoBusy, which the API returns as HTTP 409.",
+      "expected_files": ["backend/services/repo_service.py", "backend/api/errors.py", "backend/README.md"]
+    },
+    {
+      "question": "How does the app stop a repository from reading files outside itself?",
+      "reference": "load_documents skips symlinks, so a repository cannot point the app at files outside it.",
+      "expected_files": ["backend/services/documents.py"]
+    },
+    {
+      "question": "Which database stores user accounts and passwords?",
+      "answerable": false
+    }
+  ]
+}

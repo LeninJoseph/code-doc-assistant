@@ -65,14 +65,14 @@ Features that could be added with more time. None of them is implemented yet.
 
 ## 5. Answer quality evaluation
 
-**Today:** Answer quality is not measured. The backend tests use stand-ins for the chat model and embeddings, so they check that the code works, not that search finds the right files or that answers are correct.
+**Today:** A script in `backend/evaluation/` scores a small question set with Ragas and checks whether the expected files are retrieved. The backend tests use stand-ins for the chat model and embeddings, so they check that the code works, not that search finds the right files or that answers are correct.
 
 **Could add:**
 
-- A question set for chosen repositories, with the expected files and key facts. It should include follow-up questions, general questions, questions the repository can't answer, and instructions planted in repository files.
-- Search measurements, such as how often the expected file is in the top 5 results (hit rate) and how high it ranks (mean reciprocal rank).
-- Answer checks for correctness, support from the retrieved excerpts, and valid file citations, using code, a judge model or manual review.
+- A larger question set covering more repositories, with follow-up questions, general questions and instructions planted in repository files.
+- Search measurements for each individual search, such as how often the expected file is in its top 5 results.
+- Answer checks for correctness and valid file citations, using code, a judge model or manual review.
 - Tracking of search rounds, response time and token cost per question.
 - A report that compares chunk sizes, result counts, prompts and models against a baseline.
 
-**Needs:** Repositories fixed to a known commit, so expected answers stay valid; this requires new support for indexing a chosen commit. Retrieved excerpts must be recorded. Evaluation runs are billed by the model provider, and judge model results should be spot-checked by a person.
+**Needs:** Repositories fixed to a known commit, so expected answers stay valid; this requires new support for indexing a chosen commit. Evaluation runs are billed by the model provider, and judge model results should be spot-checked by a person.

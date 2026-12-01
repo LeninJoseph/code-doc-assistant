@@ -31,13 +31,18 @@ def build_services(settings: Settings) -> Services:
         git_client,
         vector_store,
         clone_dir=settings.CLONE_DIR,
-        languages={**settings.DOCUMENT_FILES, **settings.PROGRAMMING_LANGUAGES},
+        languages={**settings.DOCUMENT_FILES,
+                   **settings.PROGRAMMING_LANGUAGES},
         ignored=set(settings.FILES_TO_IGNORE) | set(settings.IGNORE_DIRS),
     )
     history = InMemoryChatHistory(settings.MAX_CHAT_TURNS, settings.MAX_CHATS)
     repos = RepoService(
-        JsonRepoStore(settings.REGISTRY_FILE), git_client, ingestion,
-        vector_store, history)
+        JsonRepoStore(settings.REGISTRY_FILE),
+        git_client,
+        ingestion,
+        vector_store,
+        history)
+
     chat = ChatService(
         repos,
         vector_store,

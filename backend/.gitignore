@@ -19,3 +19,6 @@ data/
 
 # macOS
 .DS_Store
+
+# Evaluation output, which contains repository excerpts
+evaluation/results/
